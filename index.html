@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Chat Webpage</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .chat-container {
+            width: 100%;
+            max-width: 900px;
+            height: 85vh;
+            background-color: white;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chat-header {
+            background: linear-gradient(to right, #4776E6, #8E54E9);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .chat-header h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+        
+        .chat-status {
+            display: flex;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+        
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #4CAF50;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .chat-body {
+            flex: 1;
+            padding: 25px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            background-color: #f8f9fa;
+        }
+        
+        .message {
+            max-width: 70%;
+            margin-bottom: 20px;
+            padding: 15px;
+            border-radius: 20px;
+            line-height: 1.5;
+            position: relative;
+            animation: fadeIn 0.3s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .message.received {
+            background-color: #e9ecef;
+            align-self: flex-start;
+            border-top-left-radius: 5px;
+        }
+        
+        .message.sent {
+            background: linear-gradient(to right, #4776E6, #8E54E9);
+            color: white;
+            align-self: flex-end;
+            border-top-right-radius: 5px;
+        }
+        
+        .message .sender {
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 0.85rem;
+        }
+        
+        .message .time {
+            font-size: 0.7rem;
+            opacity: 0.7;
+            text-align: right;
+            margin-top: 8px;
+        }
+        
+        .chat-footer {
+            padding: 20px;
+            background-color: white;
+            border-top: 1px solid #eee;
+            display: flex;
+        }
+        
+        .message-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 1px solid #ddd;
+            border-radius: 30px;
+            font-size: 1rem;
+            outline: none;
+            transition: border 0.3s;
+        }
+        
+        .message-input:focus {
+            border-color: #8E54E9;
+        }
+        
+        .send-button {
+            background: linear-gradient(to right, #4776E6, #8E54E9);
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            margin-left: 15px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.2rem;
+        }
+        
+        .send-button:hover {
+            transform: scale(1.05);
+        }
+        
+        .typing-indicator {
+            background-color: #e9ecef;
+            padding: 10px 15px;
+            border-radius: 20px;
+            align-self: flex-start;
+            margin-bottom: 10px;
+            display: none;
+        }
+        
+        .typing-indicator span {
+            height: 8px;
+            width: 8px;
+            background-color: #888;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+            animation: typing 1.5s infinite ease-in-out;
+        }
+        
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        @keyframes typing {
+            0% { transform: translateY(0); }
+            25% { transform: translateY(-5px); }
+            50% { transform: translateY(0); }
+        }
+        
+        .chat-info {
+            text-align: center;
+            padding: 15px;
+            color: #777;
+            font-size: 0.9rem;
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .chat-container {
+                height: 90vh;
+                border-radius: 15px;
+            }
+            
+            .chat-header h1 {
+                font-size: 1.5rem;
+            }
+            
+            .message {
+                max-width: 85%;
+            }
+            
+            body {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1><i class="fas fa-comments"></i> Interactive Chat</h1>
+            <div class="chat-status">
+                <div class="status-indicator"></div>
+                <span>Online - 3 users active</span>
+            </div>
+        </div>
+        
+        <div class="chat-body" id="chatBody">
+            <div class="message received">
+                <div class="sender">Alex (Support)</div>
+                <div class="text">Hello! Welcome to our interactive chat. How can I help you today?</div>
+                <div class="time">10:00 AM</div>
+            </div>
+            
+            <div class="message sent">
+                <div class="sender">You</div>
+                <div class="text">Hi! I'm looking to create a chat interface for my website.</div>
+                <div class="time">10:02 AM</div>
+            </div>
+            
+            <div class="message received">
+                <div class="sender">Alex (Support)</div>
+                <div class="text">That's great! This template should give you a good starting point. It's fully responsive and has all the core features you need.</div>
+                <div class="time">10:03 AM</div>
+            </div>
+            
+            <div class="message sent">
+                <div class="sender">You</div>
+                <div class="text">Can I customize the colors and layout easily?</div>
+                <div class="time">10:04 AM</div>
+            </div>
+            
+            <div class="message received">
+                <div class="sender">Alex (Support)</div>
+                <div class="text">Absolutely! All the styles are in the CSS section of this single HTML file. You can easily modify colors, sizes, and layout to match your brand.</div>
+                <div class="time">10:05 AM</div>
+            </div>
+            
+            <div class="typing-indicator" id="typingIndicator">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+        
+        <div class="chat-info">
+            <i class="fas fa-info-circle"></i> Type a message below. The chat bot will respond automatically.
+        </div>
+        
+        <div class="chat-footer">
+            <input type="text" class="message-input" id="messageInput" placeholder="Type your message here..." autocomplete="off">
+            <button class="send-button" id="sendButton">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // DOM elements
+        const chatBody = document.getElementById('chatBody');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        const typingIndicator = document.getElementById('typingIndicator');
+        
+        // Initial messages data
+        const initialMessages = [
+            { sender: "Alex (Support)", text: "Is there anything specific you'd like to know about customizing the chat?", time: "10:06 AM", type: "received" },
+            { sender: "You", text: "How do I add emoji support?", time: "10:07 AM", type: "sent" },
+            { sender: "Alex (Support)", text: "You can add an emoji picker button next to the input field. I can help you with that if you need!", time: "10:08 AM", type: "received" }
+        ];
+        
+        // Add initial messages to chat
+        initialMessages.forEach(msg => {
+            addMessageToChat(msg.sender, msg.text, msg.time, msg.type);
+        });
+        
+        // Send message function
+        function sendMessage() {
+            const messageText = messageInput.value.trim();
+            
+            if (messageText === "") return;
+            
+            // Get current time
+            const now = new Date();
+            const timeString = now.getHours().toString().padStart(2, '0') + ':' + 
+                               now.getMinutes().toString().padStart(2, '0');
+            
+            // Add user message to chat
+            addMessageToChat("You", messageText, timeString, "sent");
+            
+            // Clear input
+            messageInput.value = "";
+            
+            // Show typing indicator
+            setTimeout(() => {
+                typingIndicator.style.display = "flex";
+                
+                // Simulate typing delay
+                setTimeout(() => {
+                    typingIndicator.style.display = "none";
+                    
+                    // Generate bot response
+                    const botResponse = generateBotResponse(messageText);
+                    const botTime = new Date();
+                    const botTimeString = botTime.getHours().toString().padStart(2, '0') + ':' + 
+                                         botTime.getMinutes().toString().padStart(2, '0');
+                    
+                    // Add bot response to chat
+                    addMessageToChat("Alex (Support)", botResponse, botTimeString, "received");
+                }, 1500);
+            }, 500);
+        }
+        
+        // Add message to chat UI
+        function addMessageToChat(sender, text, time, type) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            
+            messageDiv.innerHTML = `
+                <div class="sender">${sender}</div>
+                <div class="text">${text}</div>
+                <div class="time">${time}</div>
+            `;
+            
+            chatBody.appendChild(messageDiv);
+            
+            // Scroll to bottom of chat
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+        
+        // Generate bot response based on user input
+        function generateBotResponse(userMessage) {
+            const message = userMessage.toLowerCase();
+            
+            // Simple response logic based on keywords
+            if (message.includes("hello") || message.includes("hi") || message.includes("hey")) {
+                return "Hello! How can I assist you today?";
+            } else if (message.includes("color") || message.includes("design") || message.includes("style")) {
+                return "You can customize the colors by editing the CSS variables in the style section. The gradient in the header is created with linear-gradient().";
+            } else if (message.includes("responsive") || message.includes("mobile")) {
+                return "This chat is fully responsive! Try resizing your browser window to see how it adapts to different screen sizes.";
+            } else if (message.includes("emoji") || message.includes("smiley")) {
+                return "To add emoji support, you can include an emoji picker library like Emoji Mart or use native browser emoji input.";
+            } else if (message.includes("feature") || message.includes("function")) {
+                return "This chat includes typing indicators, message timestamps, responsive design, and simulated bot responses. You can extend it with file sharing, video calls, or user authentication.";
+            } else if (message.includes("thank")) {
+                return "You're welcome! Let me know if you need help with anything else.";
+            } else {
+                const responses = [
+                    "That's interesting! Can you tell me more?",
+                    "I understand. How else can I help you?",
+                    "Thanks for sharing! Is there anything specific you'd like to know about this chat interface?",
+                    "Great question! The chat is built with HTML, CSS, and JavaScript. You can extend it with backend technologies like Node.js or Firebase for real-time functionality."
+                ];
+                return responses[Math.floor(Math.random() * responses.length)];
+            }
+        }
+        
+        // Event listeners
+        sendButton.addEventListener('click', sendMessage);
+        
+        messageInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        
+        // Add sample messages on click for demo purposes
+        messageInput.addEventListener('click', function() {
+            if (messageInput.value === "") {
+                messageInput.placeholder = "Try asking: 'How do I customize the colors?' or 'Is it mobile friendly?'";
+            }
+        });
+        
+        // Add welcome message on page load
+        window.addEventListener('load', function() {
+            // Scroll to bottom of chat
+            chatBody.scrollTop = chatBody.scrollHeight;
+        });
+    </script>
+</body>
+</html>
